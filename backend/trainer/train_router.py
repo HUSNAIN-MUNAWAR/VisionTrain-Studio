@@ -1,5 +1,6 @@
 from __future__ import annotations
-import argparse, traceback
+import argparse
+import traceback
 from datetime import datetime
 from threading import Event, Lock, Thread
 from typing import Any, Dict
@@ -70,6 +71,25 @@ class TrainingRouter:
             raise TrainerError(f"Dataset validation failed: {errors}. Recommended fixes: {fixes}")
         if validation.get("dataset_format") != model_info.get("dataset_format"):
             raise TrainerError(f"Dataset format {validation.get('dataset_format')} does not match model requirement {model_info.get('dataset_format')}.")
+        # Keep the core router's direct/CLI path subject to the same capability
+        # gate as the HTTP API.  Without this check, a caller could receive a
+        # successful "running" response for a model whose dependency or
+        # hardware requirement is unavailable, with the failure deferred to a
+        # background worker.
+        from .model_compatibility import evaluate_model_compatibility
+
+        compatibility = evaluate_model_compatibility(
+            device_mode=config.get("device", {}).get("mode", "cpu"),
+            dataset_format=validation.get("dataset_format"),
+        )
+        selected = next(
+            (model for model in compatibility.get("models", []) if model.get("id") == model_info.get("id")),
+            None,
+        )
+        if not selected:
+            raise TrainerError(f"Model {model_info.get('id')} is missing from the compatibility registry.")
+        if not selected.get("enabled"):
+            raise TrainerError(f"Model is disabled: {selected.get('reason', 'compatibility check failed')}")
 
     def start(self, config: Dict[str, Any]) -> Dict[str, Any]:
         config = normalize_config(config)
@@ -92,7 +112,16 @@ class TrainingRouter:
 
         self._log("VisionTrain training request received.")
         self._log(f"Training command: {build_training_command(config)}")
-        self._validate_start(config, model_info)
+        try:
+            self._validate_start(config, model_info)
+        except Exception as exc:
+            with self._lock:
+                self.status = "failed"
+                self.error = str(exc)
+                self.finished_at = datetime.now().isoformat(timespec="seconds")
+                self.metrics = {"error": str(exc)}
+            self._log(f"Training request rejected: {exc}")
+            raise
 
         self._thread = Thread(target=self._run_worker, args=(config, model_info), daemon=True)
         self._thread.start()
