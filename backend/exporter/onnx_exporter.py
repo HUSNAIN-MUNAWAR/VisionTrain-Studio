@@ -22,7 +22,9 @@ def _load_checkpoint(checkpoint: Path) -> Dict[str, Any]:
     return {"model_state": data}
 
 
-def export_pytorch_to_onnx(payload: Dict[str, Any], log: Callable[[str], None]) -> Dict[str, Any]:
+def export_pytorch_to_onnx(
+    payload: Dict[str, Any], log: Callable[[str], None]
+) -> Dict[str, Any]:
     import torch
 
     checkpoint = Path(payload["checkpoint"]).expanduser()
@@ -39,7 +41,9 @@ def export_pytorch_to_onnx(payload: Dict[str, Any], log: Callable[[str], None]) 
     log(f"Loading PyTorch checkpoint: {checkpoint}")
     if task == "image_classification":
         classes = ckpt.get("classes") or list(range(int(payload.get("num_classes", 2))))
-        cfg.setdefault("model", {}).setdefault("id", payload.get("model_id", "resnet18"))
+        cfg.setdefault("model", {}).setdefault(
+            "id", payload.get("model_id", "resnet18")
+        )
         model = _build_classification_model(cfg, len(classes))
         state = ckpt.get("model_state") or ckpt.get("state_dict")
         model.load_state_dict(state, strict=False)
@@ -52,7 +56,9 @@ def export_pytorch_to_onnx(payload: Dict[str, Any], log: Callable[[str], None]) 
         model.load_state_dict(state, strict=False)
         dummy_shape = (1, 3, image_size, image_size)
     else:
-        raise RuntimeError(f"PyTorch ONNX export for task '{task}' is not implemented in this local exporter yet.")
+        raise RuntimeError(
+            f"PyTorch ONNX export for task '{task}' is not implemented in this local exporter yet."
+        )
     model.eval()
     if precision == "fp16":
         model.half()
@@ -85,11 +91,15 @@ def export_pytorch_to_onnx(payload: Dict[str, Any], log: Callable[[str], None]) 
     return {"status": "completed", "output": str(output), "validation": validation}
 
 
-def export_ultralytics(payload: Dict[str, Any], log: Callable[[str], None]) -> Dict[str, Any]:
+def export_ultralytics(
+    payload: Dict[str, Any], log: Callable[[str], None]
+) -> Dict[str, Any]:
     try:
         from ultralytics import YOLO
     except Exception as exc:
-        raise RuntimeError(f"Ultralytics is not installed or failed to import: {exc}") from exc
+        raise RuntimeError(
+            f"Ultralytics is not installed or failed to import: {exc}"
+        ) from exc
     checkpoint = payload["checkpoint"]
     fmt = str(payload.get("format", "onnx")).lower()
     if fmt == "tensorrt":
@@ -97,7 +107,9 @@ def export_ultralytics(payload: Dict[str, Any], log: Callable[[str], None]) -> D
     image_size = int(payload.get("image_size", payload.get("imgsz", 640)))
     half = str(payload.get("precision", "fp32")).lower() == "fp16"
     dynamic = bool(payload.get("dynamic_batch", True))
-    log(f"Starting Ultralytics export: checkpoint={checkpoint} format={fmt} imgsz={image_size} half={half} dynamic={dynamic}")
+    log(
+        f"Starting Ultralytics export: checkpoint={checkpoint} format={fmt} imgsz={image_size} half={half} dynamic={dynamic}"
+    )
     model = YOLO(checkpoint)
     exported = model.export(format=fmt, imgsz=image_size, half=half, dynamic=dynamic)
     log(f"Ultralytics export completed: {exported}")

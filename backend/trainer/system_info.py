@@ -1,10 +1,13 @@
 from __future__ import annotations
-import platform, sys
+import platform
+import sys
 from typing import Any, Dict
 import psutil
 
+
 def _bytes_to_gb(value: int | float) -> float:
-    return round(float(value) / (1024 ** 3), 2)
+    return round(float(value) / (1024**3), 2)
+
 
 def get_system_info() -> Dict[str, Any]:
     mem = psutil.virtual_memory()

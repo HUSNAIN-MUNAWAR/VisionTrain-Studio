@@ -11,7 +11,14 @@ from .exporter.export_router import (
     get_export_status,
     run_export,
 )
-from .trainer.config_manager import build_export_command, build_training_command, load_default_config, load_models, normalize_config, save_config
+from .trainer.config_manager import (
+    build_export_command,
+    build_training_command,
+    load_default_config,
+    load_models,
+    normalize_config,
+    save_config,
+)
 from .trainer.cpu_monitor import get_cpu_monitor
 from .trainer.dataset_validator import validate_dataset
 from .trainer.experiment_store import list_experiments
@@ -23,7 +30,13 @@ from .trainer.system_info import get_system_info
 from .trainer.train_router import TrainingRouter, verify_model_trainer_mapping
 
 app = FastAPI(title="VisionTrain Studio API", version="3.0.0-final")
-app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_credentials=True, allow_methods=["*"], allow_headers=["*"])
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 logger = LogStreamer()
 router = TrainingRouter(logger=logger)
@@ -84,8 +97,12 @@ def models() -> Dict[str, Any]:
 
 
 @app.get("/api/model-compatibility")
-def model_compatibility(device_mode: str = Query("cpu"), dataset_format: str | None = Query(None)) -> Dict[str, Any]:
-    return evaluate_model_compatibility(device_mode=device_mode, dataset_format=dataset_format)
+def model_compatibility(
+    device_mode: str = Query("cpu"), dataset_format: str | None = Query(None)
+) -> Dict[str, Any]:
+    return evaluate_model_compatibility(
+        device_mode=device_mode, dataset_format=dataset_format
+    )
 
 
 @app.get("/api/default-config")
@@ -104,15 +121,23 @@ def start_training(config: Dict[str, Any]) -> Dict[str, Any]:
         cfg = normalize_config(config)
         validation = validate_dataset(cfg)
         if not validation.get("valid"):
-            raise ValueError("Dataset validation failed: " + "; ".join(validation.get("errors", [])))
+            raise ValueError(
+                "Dataset validation failed: " + "; ".join(validation.get("errors", []))
+            )
         compat = evaluate_model_compatibility(
             device_mode=cfg.get("device", {}).get("mode", "cpu"),
             dataset_format=validation.get("dataset_format"),
         )
         model_id = cfg.get("model", {}).get("id")
-        model_status = next((m for m in compat.get("models", []) if m.get("id") == model_id), None)
+        model_status = next(
+            (m for m in compat.get("models", []) if m.get("id") == model_id), None
+        )
         if not model_status or not model_status.get("enabled"):
-            reason = model_status.get("reason") if model_status else "Model not found in compatibility registry"
+            reason = (
+                model_status.get("reason")
+                if model_status
+                else "Model not found in compatibility registry"
+            )
             raise ValueError(f"Model is disabled: {reason}")
         save_config(cfg)
         return router.start(cfg)
@@ -154,7 +179,11 @@ def save_config_endpoint(config: Dict[str, Any]) -> Dict[str, Any]:
 @app.post("/api/import-config")
 def import_config_endpoint(config: Dict[str, Any]) -> Dict[str, Any]:
     normalized = normalize_config(config)
-    return {"status": "imported", "config": normalized, "command": build_training_command(normalized)}
+    return {
+        "status": "imported",
+        "config": normalized,
+        "command": build_training_command(normalized),
+    }
 
 
 @app.get("/api/export/capabilities")

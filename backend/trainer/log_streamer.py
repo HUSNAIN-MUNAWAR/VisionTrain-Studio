@@ -5,9 +5,13 @@ from pathlib import Path
 from threading import Lock
 from typing import Iterable, List
 
+
 class LogStreamer:
     """Thread-safe log buffer backed by a local log file."""
-    def __init__(self, log_dir: str | Path = "backend/logs", max_lines: int = 2000) -> None:
+
+    def __init__(
+        self, log_dir: str | Path = "backend/logs", max_lines: int = 2000
+    ) -> None:
         self.log_dir = Path(log_dir)
         self.log_dir.mkdir(parents=True, exist_ok=True)
         self.log_file = self.log_dir / "training.log"

@@ -7,7 +7,9 @@ from .hardware_profiler import get_hardware_profile
 from .train_router import TRAINER_CLASSES
 
 
-def evaluate_model_compatibility(device_mode: str = "cpu", dataset_format: str | None = None) -> Dict[str, Any]:
+def evaluate_model_compatibility(
+    device_mode: str = "cpu", dataset_format: str | None = None
+) -> Dict[str, Any]:
     profile = get_hardware_profile()
     cpu = profile["cpu"]
     gpu = profile["gpu"]
@@ -32,7 +34,11 @@ def evaluate_model_compatibility(device_mode: str = "cpu", dataset_format: str |
             enabled = False
             reason = f"No real trainer registered for {trainer}"
         family = model.get("family")
-        if enabled and family in {"torch", "torchvision", "anomaly", "ultralytics"} and not packages.get("torch"):
+        if (
+            enabled
+            and family in {"torch", "torchvision", "anomaly", "ultralytics"}
+            and not packages.get("torch")
+        ):
             enabled = False
             reason = "PyTorch is not installed"
             missing_dependency = "torch"
@@ -40,7 +46,17 @@ def evaluate_model_compatibility(device_mode: str = "cpu", dataset_format: str |
             enabled = False
             reason = "Ultralytics is not installed"
             missing_dependency = "ultralytics"
-        if enabled and trainer in {"classification_trainer", "segmentation_trainer", "detection_torchvision_trainer", "anomaly_trainer"} and not packages.get("torchvision"):
+        if (
+            enabled
+            and trainer
+            in {
+                "classification_trainer",
+                "segmentation_trainer",
+                "detection_torchvision_trainer",
+                "anomaly_trainer",
+            }
+            and not packages.get("torchvision")
+        ):
             enabled = False
             reason = "TorchVision is not installed"
             missing_dependency = "torchvision"
@@ -60,29 +76,52 @@ def evaluate_model_compatibility(device_mode: str = "cpu", dataset_format: str |
         rec_vram = float(model.get("recommended_vram_gb", min_vram) or min_vram)
         if enabled and available_ram < min_ram:
             enabled = False
-            reason = f"Requires at least {min_ram:g} GB RAM, detected {available_ram:g} GB"
+            reason = (
+                f"Requires at least {min_ram:g} GB RAM, detected {available_ram:g} GB"
+            )
         elif available_ram < rec_ram:
-            warnings.append(f"Recommended RAM {rec_ram:g} GB, detected {available_ram:g} GB")
+            warnings.append(
+                f"Recommended RAM {rec_ram:g} GB, detected {available_ram:g} GB"
+            )
         if enabled and device_mode == "gpu":
             if vram < min_vram:
                 enabled = False
                 reason = f"Requires at least {min_vram:g} GB VRAM, detected {vram:g} GB"
             elif vram < rec_vram:
-                warnings.append(f"Recommended VRAM {rec_vram:g} GB, detected {vram:g} GB")
+                warnings.append(
+                    f"Recommended VRAM {rec_vram:g} GB, detected {vram:g} GB"
+                )
         if enabled and dataset_format and model.get("dataset_format") != dataset_format:
             enabled = False
             reason = f"Dataset format mismatch: requires {model.get('dataset_format')}, current {dataset_format}"
-        recommended_batch = model.get("recommended_batch_gpu") if device_mode == "gpu" else model.get("recommended_batch_cpu")
-        recommended_precision = "fp16" if device_mode == "gpu" and model.get("supports_fp16") and gpu.get("fp16_supported") else "fp32"
-        models.append({
-            **model,
-            "enabled": bool(enabled),
-            "reason": reason,
-            "warnings": warnings,
-            "recommended_batch_size": recommended_batch,
-            "recommended_image_size": model.get("recommended_image_size"),
-            "recommended_precision": recommended_precision,
-            "expected_device": "cuda:0" if device_mode == "gpu" else "cpu",
-            "missing_dependency": missing_dependency,
-        })
-    return {"device_mode": device_mode, "dataset_format": dataset_format, "hardware_profile": profile, "models": models}
+        recommended_batch = (
+            model.get("recommended_batch_gpu")
+            if device_mode == "gpu"
+            else model.get("recommended_batch_cpu")
+        )
+        recommended_precision = (
+            "fp16"
+            if device_mode == "gpu"
+            and model.get("supports_fp16")
+            and gpu.get("fp16_supported")
+            else "fp32"
+        )
+        models.append(
+            {
+                **model,
+                "enabled": bool(enabled),
+                "reason": reason,
+                "warnings": warnings,
+                "recommended_batch_size": recommended_batch,
+                "recommended_image_size": model.get("recommended_image_size"),
+                "recommended_precision": recommended_precision,
+                "expected_device": "cuda:0" if device_mode == "gpu" else "cpu",
+                "missing_dependency": missing_dependency,
+            }
+        )
+    return {
+        "device_mode": device_mode,
+        "dataset_format": dataset_format,
+        "hardware_profile": profile,
+        "models": models,
+    }

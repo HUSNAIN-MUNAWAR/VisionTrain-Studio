@@ -4,7 +4,6 @@ import importlib.util
 import platform
 import subprocess
 import sys
-from dataclasses import dataclass
 from typing import Any, Dict, List
 
 import psutil
@@ -13,7 +12,7 @@ import psutil
 def _gb(value: float | int | None) -> float:
     if value is None:
         return 0.0
-    return round(float(value) / (1024 ** 3), 2)
+    return round(float(value) / (1024**3), 2)
 
 
 def _cpu_name() -> str:
@@ -21,7 +20,10 @@ def _cpu_name() -> str:
     if sys.platform.startswith("win"):
         try:
             out = subprocess.check_output(
-                ["wmic", "cpu", "get", "Name", "/value"], stderr=subprocess.DEVNULL, text=True, timeout=4
+                ["wmic", "cpu", "get", "Name", "/value"],
+                stderr=subprocess.DEVNULL,
+                text=True,
+                timeout=4,
             )
             for line in out.splitlines():
                 if line.startswith("Name=") and line.split("=", 1)[1].strip():
@@ -42,11 +44,29 @@ def get_cpu_profile() -> Dict[str, Any]:
     ram_gb = _gb(vm.total)
     # Conservative defaults for local laptop/desktop training.
     if ram_gb >= 32:
-        batch_cpu = {"classification": 32, "yolo": 4, "segmentation": 2, "detection": 1, "anomaly": 32}
+        batch_cpu = {
+            "classification": 32,
+            "yolo": 4,
+            "segmentation": 2,
+            "detection": 1,
+            "anomaly": 32,
+        }
     elif ram_gb >= 16:
-        batch_cpu = {"classification": 16, "yolo": 2, "segmentation": 1, "detection": 1, "anomaly": 16}
+        batch_cpu = {
+            "classification": 16,
+            "yolo": 2,
+            "segmentation": 1,
+            "detection": 1,
+            "anomaly": 16,
+        }
     else:
-        batch_cpu = {"classification": 8, "yolo": 1, "segmentation": 1, "detection": 1, "anomaly": 8}
+        batch_cpu = {
+            "classification": 8,
+            "yolo": 1,
+            "segmentation": 1,
+            "detection": 1,
+            "anomaly": 8,
+        }
     workers = max(0, min(8, logical - 1))
     return {
         "name": _cpu_name(),
@@ -110,12 +130,16 @@ def get_gpu_profile() -> Dict[str, Any]:
                         "vram_allocated_gb": _gb(allocated),
                         "vram_reserved_gb": _gb(reserved),
                         "compute_capability": cap,
-                        "multiprocessors": getattr(props, "multi_processor_count", None),
+                        "multiprocessors": getattr(
+                            props, "multi_processor_count", None
+                        ),
                     }
                 )
             gpu["devices"] = devices
             gpu["selected_device"] = devices[0] if devices else None
-            major = int(devices[0]["compute_capability"].split(".")[0]) if devices else 0
+            major = (
+                int(devices[0]["compute_capability"].split(".")[0]) if devices else 0
+            )
             gpu["fp16_supported"] = major >= 6
             try:
                 gpu["bf16_supported"] = bool(torch.cuda.is_bf16_supported())
@@ -130,7 +154,9 @@ def get_gpu_profile() -> Dict[str, Any]:
 
             providers = ort.get_available_providers()
             gpu["onnxruntime_providers"] = providers
-            gpu["onnxruntime_gpu_provider_available"] = any("CUDA" in p or "Tensorrt" in p for p in providers)
+            gpu["onnxruntime_gpu_provider_available"] = any(
+                "CUDA" in p or "Tensorrt" in p for p in providers
+            )
         except Exception as exc:
             gpu["onnxruntime_error"] = str(exc)
 
@@ -141,11 +167,57 @@ def get_hardware_profile() -> Dict[str, Any]:
     cpu = get_cpu_profile()
     gpu = get_gpu_profile()
     readiness = []
-    readiness.append({"name": "Python", "ok": True, "detail": cpu.get("python_version")})
-    readiness.append({"name": "PyTorch", "ok": bool(gpu.get("torch_version")), "detail": gpu.get("torch_version") or "Not importable"})
-    readiness.append({"name": "CUDA", "ok": bool(gpu.get("cuda_available")), "detail": gpu.get("cuda_version") or "CPU-only"})
-    readiness.append({"name": "Ultralytics", "ok": _package_available("ultralytics"), "detail": "Required for YOLO / RT-DETR"})
-    readiness.append({"name": "ONNX", "ok": bool(gpu.get("onnx_available")), "detail": "Required for ONNX validation"})
-    readiness.append({"name": "TensorRT", "ok": bool(gpu.get("tensorrt_available")), "detail": "Required for .engine export"})
+    readiness.append(
+        {"name": "Python", "ok": True, "detail": cpu.get("python_version")}
+    )
+    readiness.append(
+        {
+            "name": "PyTorch",
+            "ok": bool(gpu.get("torch_version")),
+            "detail": gpu.get("torch_version") or "Not importable",
+        }
+    )
+    readiness.append(
+        {
+            "name": "CUDA",
+            "ok": bool(gpu.get("cuda_available")),
+            "detail": gpu.get("cuda_version") or "CPU-only",
+        }
+    )
+    readiness.append(
+        {
+            "name": "Ultralytics",
+            "ok": _package_available("ultralytics"),
+            "detail": "Required for YOLO / RT-DETR",
+        }
+    )
+    readiness.append(
+        {
+            "name": "ONNX",
+            "ok": bool(gpu.get("onnx_available")),
+            "detail": "Required for ONNX validation",
+        }
+    )
+    readiness.append(
+        {
+            "name": "TensorRT",
+            "ok": bool(gpu.get("tensorrt_available")),
+            "detail": "Required for .engine export",
+        }
+    )
     score = round(100 * sum(1 for item in readiness if item["ok"]) / len(readiness))
-    return {"cpu": cpu, "gpu": gpu, "packages": {"torch": _package_available("torch"), "ultralytics": _package_available("ultralytics"), "timm": _package_available("timm"), "torchvision": _package_available("torchvision"), "onnx": gpu.get("onnx_available"), "onnxruntime": gpu.get("onnxruntime_available"), "tensorrt": gpu.get("tensorrt_available")}, "readiness": readiness, "readiness_score": score}
+    return {
+        "cpu": cpu,
+        "gpu": gpu,
+        "packages": {
+            "torch": _package_available("torch"),
+            "ultralytics": _package_available("ultralytics"),
+            "timm": _package_available("timm"),
+            "torchvision": _package_available("torchvision"),
+            "onnx": gpu.get("onnx_available"),
+            "onnxruntime": gpu.get("onnxruntime_available"),
+            "tensorrt": gpu.get("tensorrt_available"),
+        },
+        "readiness": readiness,
+        "readiness_score": score,
+    }

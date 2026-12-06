@@ -3,12 +3,21 @@ from pathlib import Path
 from threading import Event
 from typing import Any, Callable, Dict
 
+
 class TrainerError(RuntimeError):
     pass
 
+
 class BaseTrainer:
     """Shared behavior for real training backends."""
-    def __init__(self, config: Dict[str, Any], model_info: Dict[str, Any], logger: Callable[[str], None], stop_event: Event) -> None:
+
+    def __init__(
+        self,
+        config: Dict[str, Any],
+        model_info: Dict[str, Any],
+        logger: Callable[[str], None],
+        stop_event: Event,
+    ) -> None:
         self.config = config
         self.model_info = model_info
         self.logger = logger
@@ -36,12 +45,16 @@ class BaseTrainer:
         try:
             import torch
         except Exception as exc:
-            raise TrainerError(f"PyTorch is required for this trainer but failed to import: {exc}") from exc
+            raise TrainerError(
+                f"PyTorch is required for this trainer but failed to import: {exc}"
+            ) from exc
         mode = self.config.get("device", {}).get("mode", "cpu")
         gpu_id = int(self.config.get("device", {}).get("gpu_id", 0))
         if mode == "gpu":
             if not torch.cuda.is_available():
-                raise TrainerError("GPU mode was selected, but torch.cuda.is_available() is False.")
+                raise TrainerError(
+                    "GPU mode was selected, but torch.cuda.is_available() is False."
+                )
             return f"cuda:{gpu_id}"
         return "cpu"
 

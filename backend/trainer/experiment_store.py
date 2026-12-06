@@ -9,15 +9,20 @@ from typing import Any, Dict, List
 RUNS_DIR = Path(__file__).resolve().parents[1] / "runs"
 INDEX_PATH = RUNS_DIR / "experiments.json"
 
+
 def _read_index() -> List[Dict[str, Any]]:
     if not INDEX_PATH.exists():
         return []
     try:
         data = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise RuntimeError(f"Experiment index cannot be read safely: {INDEX_PATH}") from exc
+        raise RuntimeError(
+            f"Experiment index cannot be read safely: {INDEX_PATH}"
+        ) from exc
     if not isinstance(data, list) or any(not isinstance(item, dict) for item in data):
-        raise RuntimeError(f"Experiment index must contain a JSON list of records: {INDEX_PATH}")
+        raise RuntimeError(
+            f"Experiment index must contain a JSON list of records: {INDEX_PATH}"
+        )
     return data
 
 
@@ -38,10 +43,17 @@ def _write_index(data: List[Dict[str, Any]]) -> None:
         except FileNotFoundError:
             pass
 
+
 def list_experiments(limit: int = 50) -> List[Dict[str, Any]]:
     return list(reversed(_read_index()))[:limit]
 
-def record_experiment(config: Dict[str, Any], status: str, metrics: Dict[str, Any] | None = None, error: str | None = None) -> Dict[str, Any]:
+
+def record_experiment(
+    config: Dict[str, Any],
+    status: str,
+    metrics: Dict[str, Any] | None = None,
+    error: str | None = None,
+) -> Dict[str, Any]:
     model, output = config.get("model", {}), config.get("output", {})
     entry = {
         "id": datetime.now().strftime("%Y%m%d_%H%M%S"),
