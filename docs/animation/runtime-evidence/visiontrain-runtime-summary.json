@@ -15,13 +15,13 @@
     },
     "training_log": {
       "path": "docs/animation/runtime-evidence/visiontrain-training.log",
-      "sha256": "7729532e2ddc3cedd93bbf17cb513ad494df7f93d8ac4b520b6d79717aa5451e"
+      "sha256": "c56fa02c2e887b5ae0ba33d63fb5f40a48e8de053e41913c220e70344d58af56"
     },
     "video": {
       "fps": 20,
       "frames": 256,
       "path": "docs/animation/runtime-evidence/visiontrain-runtime.mp4",
-      "sha256": "aae4848fa5485b66fdb966285cf8c9c971585eccf78123b01d2b74e22dd9f1d0"
+      "sha256": "651c7d96761740074df6a645d3659191df00ed60448c8debf848365b15868dae"
     }
   },
   "checkpoint": {
@@ -33,7 +33,7 @@
     "epoch": 1,
     "parameter_count": 11177538,
     "path": "backend/runs/real_runtime/visiontrain_real_runtime/best.pt",
-    "sha256": "aafe0af42f1e065f77c4ff56349cd77ec8eb35eb896aed26b5063c48e17abc8f"
+    "sha256": "86d29aa249f4c62126fffc1e2c2ad7282162916c6364cf46859f06b5c11e64db"
   },
   "compatibility": {
     "enabled": true,
@@ -108,10 +108,10 @@
       "name": "cosine"
     },
     "status": {
-      "dataset_valid": false,
+      "dataset_valid": true,
       "last_error": null,
-      "model_enabled": false,
-      "ready_to_train": false
+      "model_enabled": true,
+      "ready_to_train": true
     },
     "task": "image_classification",
     "training": {
@@ -175,7 +175,7 @@
   "training_status": {
     "device_mode": "cpu",
     "error": null,
-    "finished_at": "2026-12-08T02:05:11",
+    "finished_at": "2026-12-08T02:08:00",
     "metrics": {
       "accuracy": 1.0,
       "checkpoint": "E:\\Github Profile Project Enhancment\\VisionTrain-Studio-live\\backend\\runs\\real_runtime\\visiontrain_real_runtime\\best.pt",
@@ -207,7 +207,7 @@
       "weights": "torchvision"
     },
     "running": false,
-    "started_at": "2026-12-08T02:05:09",
+    "started_at": "2026-12-08T02:07:58",
     "status": "completed"
   },
   "validation_inference": {

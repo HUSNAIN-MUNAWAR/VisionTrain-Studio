@@ -130,6 +130,13 @@ def train_and_infer() -> dict[str, Any]:
     selected = next(
         model for model in compatibility["models"] if model["id"] == "resnet18"
     )
+    config["status"] = {
+        **config.get("status", {}),
+        "dataset_valid": bool(validation.get("valid")),
+        "model_enabled": bool(selected.get("enabled")),
+        "ready_to_train": bool(validation.get("valid") and selected.get("enabled")),
+        "last_error": None,
+    }
     logger = LogStreamer(log_dir=OUTPUT_DIR / "_router_log")
     router = TrainingRouter(logger=logger)
     start_response = router.start(config)
