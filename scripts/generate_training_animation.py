@@ -32,28 +32,47 @@ def image_stats(dataset_root: Path) -> dict[str, object]:
             class_name = image_path.parent.name
             with Image.open(image_path) as image:
                 stats = ImageStat.Stat(image.convert("RGB"))
-                entry = classes.setdefault(class_name, {"files": 0, "splits": {}, "mean_rgb": []})
+                entry = classes.setdefault(
+                    class_name, {"files": 0, "splits": {}, "mean_rgb": []}
+                )
                 entry["files"] = int(entry["files"]) + 1
                 entry["splits"][split] = int(entry["splits"].get(split, 0)) + 1
                 entry["mean_rgb"].append([round(value, 2) for value in stats.mean])
     for entry in classes.values():
         values = entry.pop("mean_rgb")
-        entry["mean_rgb"] = [round(sum(row[index] for row in values) / len(values), 2) for index in range(3)]
+        entry["mean_rgb"] = [
+            round(sum(row[index] for row in values) / len(values), 2)
+            for index in range(3)
+        ]
     return {"mode": "pillow_inspection", "classes": classes}
 
 
 def build_manifest() -> dict[str, object]:
     fixture = json.loads(FIXTURE.read_text(encoding="utf-8"))
     dataset_root = ROOT / fixture["dataset_path"]
-    config = normalize_config({
-        "task": fixture["task"],
-        "model": {"id": fixture["model_id"], "dataset_format": fixture["dataset_format"]},
-        "dataset": {"path": str(dataset_root), "format": fixture["dataset_format"]},
-        "training": {"epochs": fixture["epochs"], "batch_size": fixture["batch_size"], "image_size": fixture["image_size"], "workers": 0},
-    })
+    config = normalize_config(
+        {
+            "task": fixture["task"],
+            "model": {
+                "id": fixture["model_id"],
+                "dataset_format": fixture["dataset_format"],
+            },
+            "dataset": {"path": str(dataset_root), "format": fixture["dataset_format"]},
+            "training": {
+                "epochs": fixture["epochs"],
+                "batch_size": fixture["batch_size"],
+                "image_size": fixture["image_size"],
+                "workers": 0,
+            },
+        }
+    )
     validation = validate_dataset(config)
-    compatibility = evaluate_model_compatibility(device_mode="cpu", dataset_format=fixture["dataset_format"])
-    selected = next(model for model in compatibility["models"] if model["id"] == fixture["model_id"])
+    compatibility = evaluate_model_compatibility(
+        device_mode="cpu", dataset_format=fixture["dataset_format"]
+    )
+    selected = next(
+        model for model in compatibility["models"] if model["id"] == fixture["model_id"]
+    )
     model_registry = get_model_by_id(fixture["model_id"])
     source_bytes = FIXTURE.read_bytes()
     return {
@@ -70,7 +89,17 @@ def build_manifest() -> dict[str, object]:
             "registry": "backend/configs/models.json",
             "compatibility_service": "backend/trainer/model_compatibility.py::evaluate_model_compatibility",
             "selected": model_registry,
-            "compatibility": {key: selected.get(key) for key in ["enabled", "reason", "missing_dependency", "expected_device", "recommended_batch_size", "recommended_precision"]},
+            "compatibility": {
+                key: selected.get(key)
+                for key in [
+                    "enabled",
+                    "reason",
+                    "missing_dependency",
+                    "expected_device",
+                    "recommended_batch_size",
+                    "recommended_precision",
+                ]
+            },
             "claim_boundary": "Synthetic image-folder preflight and model registry evidence; no accuracy claim without a completed training run.",
         },
         "dataset": {
@@ -78,18 +107,62 @@ def build_manifest() -> dict[str, object]:
             "image_stats": image_stats(dataset_root),
         },
         "events": [
-            {"id": "dataset", "short": "Dataset", "title": "Demo images are discovered", "detail": "The real ImageFolder validator scans the committed bright/dark train and validation folders.", "metric": f"{validation['total_images']} images · {validation['class_count']} classes", "status": "discovered"},
-            {"id": "validate", "short": "Validate", "title": "Dataset gate passes", "detail": "Train/val folders and class names are checked before a training request can start.", "metric": f"valid {validation['valid']} · train {validation['train_image_count']} · val {validation['val_image_count']}", "status": "passed"},
-            {"id": "profile", "short": "Profile", "title": "Hardware and packages are profiled", "detail": "The compatibility service evaluates the selected device, RAM, CUDA, PyTorch, and TorchVision requirements.", "metric": f"device {selected['expected_device']} · precision {selected['recommended_precision']}", "status": "checked"},
-            {"id": "model", "short": "Model", "title": "ResNet18 enters the registry gate", "detail": "The registry points to the real classification trainer and exposes the exact reason launch is enabled or blocked.", "metric": f"{selected['model_id'] if 'model_id' in selected else selected['id']} · {selected['reason']}", "status": "gated"},
-            {"id": "training", "short": "Train", "title": "Training request stays honest", "detail": "The UI can launch a real trainer only when its declared dependencies are available; this manifest never fabricates loss or accuracy.", "metric": f"enabled {selected['enabled']} · missing {selected['missing_dependency'] or 'none'}", "status": "ready" if selected['enabled'] else "blocked"},
-            {"id": "export", "short": "Export", "title": "Export remains downstream", "detail": "ONNX/TorchScript export is presented as a post-checkpoint stage, not as evidence when no checkpoint exists.", "metric": "checkpoint required · no synthetic benchmark", "status": "deferred"},
+            {
+                "id": "dataset",
+                "short": "Dataset",
+                "title": "Demo images are discovered",
+                "detail": "The real ImageFolder validator scans the committed bright/dark train and validation folders.",
+                "metric": f"{validation['total_images']} images · {validation['class_count']} classes",
+                "status": "discovered",
+            },
+            {
+                "id": "validate",
+                "short": "Validate",
+                "title": "Dataset gate passes",
+                "detail": "Train/val folders and class names are checked before a training request can start.",
+                "metric": f"valid {validation['valid']} · train {validation['train_image_count']} · val {validation['val_image_count']}",
+                "status": "passed",
+            },
+            {
+                "id": "profile",
+                "short": "Profile",
+                "title": "Hardware and packages are profiled",
+                "detail": "The compatibility service evaluates the selected device, RAM, CUDA, PyTorch, and TorchVision requirements.",
+                "metric": f"device {selected['expected_device']} · precision {selected['recommended_precision']}",
+                "status": "checked",
+            },
+            {
+                "id": "model",
+                "short": "Model",
+                "title": "ResNet18 enters the registry gate",
+                "detail": "The registry points to the real classification trainer and exposes the exact reason launch is enabled or blocked.",
+                "metric": f"{selected['model_id'] if 'model_id' in selected else selected['id']} · {selected['reason']}",
+                "status": "gated",
+            },
+            {
+                "id": "training",
+                "short": "Train",
+                "title": "Training request stays honest",
+                "detail": "The UI can launch a real trainer only when its declared dependencies are available; this manifest never fabricates loss or accuracy.",
+                "metric": f"enabled {selected['enabled']} · missing {selected['missing_dependency'] or 'none'}",
+                "status": "ready" if selected["enabled"] else "blocked",
+            },
+            {
+                "id": "export",
+                "short": "Export",
+                "title": "Export remains downstream",
+                "detail": "ONNX/TorchScript export is presented as a post-checkpoint stage, not as evidence when no checkpoint exists.",
+                "metric": "checkpoint required · no synthetic benchmark",
+                "status": "deferred",
+            },
         ],
     }
 
 
 def reel_html(manifest: dict[str, object]) -> str:
-    sequence = json.dumps(manifest, indent=2, sort_keys=True, default=str).replace("</", "<\\/")
+    sequence = json.dumps(manifest, indent=2, sort_keys=True, default=str).replace(
+        "</", "<\\/"
+    )
     return dedent(
         f"""\
         <!doctype html>
@@ -129,7 +202,10 @@ def main() -> None:
     manifest = build_manifest()
     MANIFEST.parent.mkdir(parents=True, exist_ok=True)
     REEL.parent.mkdir(parents=True, exist_ok=True)
-    MANIFEST.write_text(json.dumps(manifest, indent=2, sort_keys=True, default=str) + "\n", encoding="utf-8")
+    MANIFEST.write_text(
+        json.dumps(manifest, indent=2, sort_keys=True, default=str) + "\n",
+        encoding="utf-8",
+    )
     REEL.write_text(reel_html(manifest), encoding="utf-8")
     print(f"wrote {MANIFEST.relative_to(ROOT)}")
     print(f"wrote {REEL.relative_to(ROOT)}")

@@ -14,9 +14,15 @@ def test_yolo_relative_yaml_resolves_inside_dataset_path() -> None:
         },
         "output": {},
     }
-    trainer = YoloTrainer(config, {"weights": "yolov8n.pt"}, lambda _message: None, Event())
+    trainer = YoloTrainer(
+        config, {"weights": "yolov8n.pt"}, lambda _message: None, Event()
+    )
 
-    assert trainer._data_arg().replace("\\", "/").endswith("C:/datasets/visiontrain_demo/dataset.yaml")
+    assert (
+        trainer._data_arg()
+        .replace("\\", "/")
+        .endswith("C:/datasets/visiontrain_demo/dataset.yaml")
+    )
 
 
 def test_ultralytics_classification_uses_dataset_folder() -> None:
@@ -29,6 +35,8 @@ def test_ultralytics_classification_uses_dataset_folder() -> None:
         },
         "output": {},
     }
-    trainer = YoloTrainer(config, {"weights": "yolov8n-cls.pt"}, lambda _message: None, Event())
+    trainer = YoloTrainer(
+        config, {"weights": "yolov8n-cls.pt"}, lambda _message: None, Event()
+    )
 
     assert trainer._data_arg().replace("\\", "/").endswith("C:/datasets/classification")

@@ -24,7 +24,9 @@ def test_demo_classification_dataset_validates() -> None:
 
 
 def test_empty_dataset_path_reports_actionable_error() -> None:
-    result = validate_dataset({"dataset": {"path": "", "format": "classification_folder"}})
+    result = validate_dataset(
+        {"dataset": {"path": "", "format": "classification_folder"}}
+    )
 
     assert result["valid"] is False
     assert "Dataset path is empty." in result["errors"]

@@ -68,8 +68,14 @@ def run_training(config: Dict[str, Any]) -> Dict[str, Any]:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="Run a lightweight VisionTrain demo smoke check.")
-    parser.add_argument("--train", action="store_true", help="Attempt a one-epoch demo training run when dependencies are installed.")
+    parser = argparse.ArgumentParser(
+        description="Run a lightweight VisionTrain demo smoke check."
+    )
+    parser.add_argument(
+        "--train",
+        action="store_true",
+        help="Attempt a one-epoch demo training run when dependencies are installed.",
+    )
     args = parser.parse_args()
 
     from backend.trainer.dataset_validator import validate_dataset
@@ -82,7 +88,9 @@ def main() -> int:
     print(f"Demo dataset: {DEMO_DATASET}")
     print(f"Demo config:  {DEMO_CONFIG}")
     print(f"Dataset valid: {validation.get('valid')}")
-    print(f"Images: train={validation.get('train_image_count')} val={validation.get('val_image_count')} classes={validation.get('class_count')}")
+    print(
+        f"Images: train={validation.get('train_image_count')} val={validation.get('val_image_count')} classes={validation.get('class_count')}"
+    )
 
     if not validation.get("valid"):
         print("Dataset validation errors:")
@@ -90,18 +98,31 @@ def main() -> int:
             print(f"- {error}")
         return 1
 
-    compatibility = evaluate_model_compatibility(device_mode="cpu", dataset_format="classification_folder")
-    resnet = next((model for model in compatibility.get("models", []) if model.get("id") == "resnet18"), None)
+    compatibility = evaluate_model_compatibility(
+        device_mode="cpu", dataset_format="classification_folder"
+    )
+    resnet = next(
+        (
+            model
+            for model in compatibility.get("models", [])
+            if model.get("id") == "resnet18"
+        ),
+        None,
+    )
     if not resnet:
         print("ResNet18 was not found in the model registry.")
         return 1
 
     print(f"ResNet18 enabled: {resnet.get('enabled')} ({resnet.get('reason')})")
     if resnet.get("missing_dependency"):
-        print(f"Missing dependency for demo training: {resnet.get('missing_dependency')}")
+        print(
+            f"Missing dependency for demo training: {resnet.get('missing_dependency')}"
+        )
 
     if not args.train:
-        print("Smoke check passed. Add --train after setup to run the one-epoch training proof.")
+        print(
+            "Smoke check passed. Add --train after setup to run the one-epoch training proof."
+        )
         return 0
 
     if not resnet.get("enabled"):

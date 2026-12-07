@@ -31,8 +31,12 @@ def _profile_without_torchvision() -> dict:
     }
 
 
-def test_direct_router_start_rejects_disabled_model_before_worker(monkeypatch, tmp_path) -> None:
-    monkeypatch.setattr(model_compatibility, "get_hardware_profile", _profile_without_torchvision)
+def test_direct_router_start_rejects_disabled_model_before_worker(
+    monkeypatch, tmp_path
+) -> None:
+    monkeypatch.setattr(
+        model_compatibility, "get_hardware_profile", _profile_without_torchvision
+    )
     monkeypatch.setattr(
         "backend.trainer.train_router.validate_dataset",
         lambda _config: {

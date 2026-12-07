@@ -22,4 +22,7 @@ def test_normalize_config_merges_defaults() -> None:
 
 
 def test_training_command_points_to_saved_config() -> None:
-    assert build_training_command({}) == "python -m backend.trainer.train_router --config backend/configs/saved/current_config.json"
+    assert (
+        build_training_command({})
+        == "python -m backend.trainer.train_router --config backend/configs/saved/current_config.json"
+    )

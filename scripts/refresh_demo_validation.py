@@ -33,8 +33,14 @@ def render(class_name: str, index: int) -> Image.Image:
     for y in range(0, SIZE[1], step):
         draw.line((0, y, SIZE[0], max(0, y - 18)), fill=accent, width=2)
     for x in range(index * 5, SIZE[0], 16):
-        draw.ellipse((x, 8 + index * 7, min(x + 12, 63), 20 + index * 7), outline=accent, width=2)
-    draw.rectangle((4 + index * 3, 44 - index * 3, 24 + index * 3, 58 - index * 2), outline=accent, width=2)
+        draw.ellipse(
+            (x, 8 + index * 7, min(x + 12, 63), 20 + index * 7), outline=accent, width=2
+        )
+    draw.rectangle(
+        (4 + index * 3, 44 - index * 3, 24 + index * 3, 58 - index * 2),
+        outline=accent,
+        width=2,
+    )
     return image
 
 
@@ -49,10 +55,16 @@ def main() -> None:
         digest(path)
         for path in (ROOT / "demo" / "classification_dataset" / "train").rglob("*.png")
     }
-    overlap = [path.relative_to(ROOT).as_posix() for path in VAL_ROOT.rglob("*.png") if digest(path) in train_hashes]
+    overlap = [
+        path.relative_to(ROOT).as_posix()
+        for path in VAL_ROOT.rglob("*.png")
+        if digest(path) in train_hashes
+    ]
     if overlap:
         raise RuntimeError(f"Validation fixtures still overlap train hashes: {overlap}")
-    print(f"Regenerated {len(list(VAL_ROOT.rglob('*.png')))} validation fixtures; train/val hash overlap: 0")
+    print(
+        f"Regenerated {len(list(VAL_ROOT.rglob('*.png')))} validation fixtures; train/val hash overlap: 0"
+    )
 
 
 if __name__ == "__main__":
